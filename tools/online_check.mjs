@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1600, height: 940 } });
+const logs = []; page.on('console', m => { if (m.type()==='error') logs.push(m.text().slice(0,200)); }); page.on('pageerror', e => logs.push('PAGEERR ' + e.message.slice(0,300))); page.on('requestfailed', r => logs.push('REQFAIL ' + r.url().slice(0,100)));
+const t0 = Date.now();
+await page.goto('https://jokerroot666.github.io/shotforge/', { waitUntil: 'load', timeout: 60000 });
+await page.waitForFunction(() => window.__shotforgeReady === true, null, { timeout: 45000 });
+const info = await page.evaluate(() => ({ title: document.title, name: document.querySelector('.wc-name')?.textContent, templates: Object.keys(window.__sf.app.templates).length, previews: Object.keys(window.__sf.app.previews).length, secure: window.isSecureContext, triangles: window.__sf.scene.children.length }));
+await page.waitForTimeout(1800); await page.screenshot({ path: 'E:/DSH/Weap/.tmp/online.png' });
+console.log(JSON.stringify({ ms: Date.now()-t0, info, logs }, null, 1));
+await browser.close();
