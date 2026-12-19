@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHOTFORGE — конструктор оружия в стиле Borderlands</title>
+<meta name="description" content="SHOTFORGE — сборка и генерация 3D-моделей пистолетов в стиле Borderlands: модульные детали, редкость, PBR, Bloom, экспорт .glb.">
+<style>/*__CSS__*/</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">SF</div>
+      <div class="brand-text">
+        <div class="brand-name">SHOT<em>FORGE</em></div>
+        <div class="brand-sub">цех сборки · пандора</div>
+      </div>
+    </div>
+    <nav class="mode-tabs" id="modeTabs" aria-label="Режим работы">
+      <button type="button" class="mode-tab active" data-mode="build">КОНСТРУКТОР</button>
+      <button type="button" class="mode-tab" data-mode="gen">ГЕНЕРАТОР</button>
+    </nav>
+    <div class="top-actions">
+      <span class="top-chip" id="topRarityChip"><i></i><span>—</span></span>
+      <button type="button" class="btn btn-ghost" id="btnSchema" title="JSON-схема детали и пример">JSON-СХЕМА</button>
+      <button type="button" class="btn btn-accent" id="btnTopExport">ЭКСПОРТ .GLB</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel-left" id="leftPanel">
+      <div id="buildPanel" class="mode-panel">
+        <section class="comp" id="composition" aria-label="Состав оружия"></section>
+        <div class="tabs" id="typeTabs" role="tablist"></div>
+        <div class="filters">
+          <label>Производитель
+            <select id="filterMan"></select>
+          </label>
+          <label>Редкость
+            <select id="filterRar"></select>
+          </label>
+        </div>
+        <div class="grid" id="partsGrid"></div>
+      </div>
+
+      <div id="genPanel" class="mode-panel hidden">
+        <div class="gen-hero">
+          <h2>ГЕНЕРАТОР <em>ЭКЗЕМПЛЯРОВ</em></h2>
+          <p>Случайная сборка по правилам редкости: белый и зелёный — 1 ствол и 3–4 детали; синий и фиолетовый — до 2 стволов и 5 деталей; оранжевый — фиксированный легендарный набор уникальных деталей (до 4 стволов или 3 магазинов).</p>
+        </div>
+        <div class="gen-block">
+          <h3>1 · Целевая редкость</h3>
+          <div class="rar-picker" id="rarPicker"></div>
+        </div>
+        <div class="gen-block">
+          <h3>2 · Тип оружия</h3>
+          <div class="type-picker" id="typePicker"></div>
+        </div>
+        <button type="button" class="gen-btn" id="btnGenerate">СГЕНЕРИРОВАТЬ<small>ПО РЕЦЕПТУ РЕДКОСТИ · АНИМАЦИЯ РАЗБОРКИ И СБОРКИ</small></button>
+        <div class="gen-note" id="genNote"></div>
+        <div class="gen-block" style="margin-top:12px">
+          <h3>Сид генерации</h3>
+          <div class="seed-row">
+            <input id="genSeed" inputmode="numeric" autocomplete="off" placeholder="Пусто — случайный" maxlength="10" aria-label="Сид генерации">
+            <button type="button" class="btn" id="btnRandomSeed">СЛУЧАЙНЫЙ</button>
+          </div>
+        </div>
+        <div class="gen-block">
+          <h3>Легендарные рецепты</h3>
+          <div id="recipeList"></div>
+        </div>
+        <div class="gen-block">
+          <h3>История экземпляров</h3>
+          <div id="historyList"><div class="muted-empty">Пока пусто — нажмите «Сгенерировать».</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage" aria-label="3D-вьюпорт">
+      <div class="viewport" id="viewport">
+        <canvas id="gl" aria-label="3D-модель оружия"></canvas>
+        <div class="vp-top">
+          <div class="vp-hint">ЛКМ — вращение · колесо — зум · ПКМ — панорама · R — перезарядка</div>
+          <div class="vp-tools">
+            <button type="button" class="vp-btn active" id="btnAutoRotate" title="Автовращение камеры">АВТОВРАЩЕНИЕ</button>
+            <button type="button" class="vp-btn" id="btnReload" title="Анимация перезарядки (R)">ПЕРЕЗАРЯДКА</button>
+            <button type="button" class="vp-btn" id="btnReplay" title="Заново собрать текущий экземпляр">СОБРАТЬ</button>
+            <button type="button" class="vp-btn" id="btnCamReset" title="Сбросить камеру">КАМЕРА</button>
+          </div>
+        </div>
+        <div class="vp-badge">
+          <span class="vp-rarity" id="vpRarity">—</span>
+          <span class="vp-name" id="vpName">—</span>
+        </div>
+        <div class="vp-status" id="vpStatus"></div>
+        <div class="loader" id="loader">
+          <div class="loader-box">
+            <div class="loader-title">ЗАГРУЗКА ЦЕХА</div>
+            <div class="loader-bar"><i id="loaderBar"></i></div>
+            <div class="loader-text" id="loaderText">Инициализация движка…</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card-col" aria-label="Карточка оружия">
+      <article class="weapon-card" id="weaponCard"></article>
+    </aside>
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="schemaModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="schemaTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <b id="schemaTitle">JSON-схема детали (Part)</b>
+      <button type="button" class="btn" id="btnSchemaClose">ЗАКРЫТЬ</button>
+    </div>
+    <div class="modal-body" id="schemaBody"></div>
+  </div>
+</div>
+
+<script id="core-logic">/*__CORE__*/</script>
+<script id="model-data" type="application/json">/*__MODELS__*/</script>
+<script type="module">/*__APP__*/</script>
+<script>
+(function () {
+  window.addEventListener('error', function (e) {
+    if (window.__shotforgeReady) return;
+    var t = document.getElementById('loaderText');
+    if (t) t.textContent = 'Ошибка запуска: ' + ((e && e.message) || 'см. консоль') + '. Проверьте доступ к cdn.jsdelivr.net (Three.js r187).';
+  });
+  setTimeout(function () {
+    if (window.__shotforgeReady) return;
+    var t = document.getElementById('loaderText');
+    if (t) t.textContent = 'Движок ещё не запустился. Проверьте доступ к cdn.jsdelivr.net (Three.js r187) и обновите страницу.';
+  }, 15000);
+})();
+</script>
+</body>
+</html>

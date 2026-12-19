@@ -1,0 +1,7 @@
+.tmp/
+tools/node_modules/
+tools/_tex/
+*.log
+.DS_Store
+Thumbs.db
+.local/
